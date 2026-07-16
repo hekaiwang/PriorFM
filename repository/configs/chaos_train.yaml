@@ -1,0 +1,249 @@
+data_args:
+  cache_dtype: float16
+  crop_size:
+  - 400
+  - 400
+  data_dir: null
+  dataset_backend: shared_preload
+  dataset_wrapper: UnifiedMultitaskPKLDataset
+  eval_slice_strategy: center
+  eval_target_sampling: all
+  filename_template: '{subject_id}_{modality}.nii.gz'
+  image_norm: none
+  mask_norm: none
+  max_source_modalities: 1
+  min_source_modalities: 1
+  pickle_path: data/chaos_t1in_t1out_paper_fold0/dataset.pkl
+  roi_dilation_iters: 3
+  seg_filename_template: '{subject_id}_seg.nii.gz'
+  shared_cache_root: cache/chaos_t1in_t1out_paper_fold0
+  shared_preload: true
+  source_modalities:
+  - t1in
+  - t1out
+  split_test: test
+  split_train: train
+  split_val: valid
+  stack_depth: 3
+  target_modalities:
+  - t1in
+  - t1out
+  target_slice_mode: center
+  test_subject_list: null
+  train_index_mode: slice
+  train_slice_stride: 1
+  train_subject_list: splits/paper_protocol/chaos_5fold_seed42/fold0/train.txt
+  train_target_sampling: random
+  tumor_area_threshold: 0
+  tumor_sampling_prob: 0.0
+  val_subject_list: splits/paper_protocol/chaos_5fold_seed42/fold0/val.txt
+evaluation_args:
+  generated_split: valid
+  reference_split: valid
+  run_segmentation_transfer: false
+  run_strict_metrics: true
+infer_args:
+  ablation_num_steps:
+  - 1
+  - 2
+  - 4
+  - 8
+  - 10
+  - 16
+  num_inference_steps: 10
+  output_norm: clip_0_1
+  save_adapted_prior: true
+  save_coarse_prior: true
+loss_args:
+  anatomy_loss:
+    coarse_aux_weight: 0.0
+    name: teacher_consistency
+    one_step_aux_weight: 0.0
+    weight: 0.0
+  flow_loss:
+    name: mse
+    weight: 1.0
+  frequency_loss:
+    coarse_aux_weight: 0.5
+    name: wavelet_l1
+    one_step_aux_weight: 0.15
+    weight: 0.1
+  reconstruction_loss:
+    coarse_aux_weight: 0.5
+    name: l1
+    one_step_aux_weight: 0.15
+    weight: 0.5
+  refinement_margin_loss:
+    margin: 0.0
+    name: mse_margin
+    weight: 0.1
+model_args:
+  attention_levels:
+  - false
+  - false
+  - true
+  - true
+  - true
+  conditioning_embedding_in_channels: auto
+  conditioning_embedding_num_channels:
+  - 16
+  cross_attention_dim: null
+  in_channels: auto
+  mask_conditioning: true
+  norm_num_groups: 32
+  num_channels:
+  - 32
+  - 64
+  - 128
+  - 256
+  - 512
+  num_head_channels:
+  - 32
+  - 64
+  - 128
+  - 256
+  - 512
+  num_res_blocks:
+  - 2
+  - 2
+  - 2
+  - 2
+  - 2
+  out_channels: auto
+  resblock_updown: true
+  spatial_dims: 2
+  transformer_num_layers: 8
+  use_flash_attention: false
+  with_conditioning: false
+priorfm_args:
+  anatomy_guidance:
+    apply_on: []
+    enabled: false
+    mode: teacher_consistency
+  coarse_prior_generator:
+    decoder_channels:
+    - 128
+    - 64
+    - 32
+    enabled: true
+    in_channels: 128
+    name: coarse_prior_generator
+    out_channels: 1
+    predict_residual: false
+  flow_unet:
+    base_dim: 64
+    context_dim: auto
+    enabled: true
+    frequency_pool_size: 4
+    num_heads: 4
+    time_dim: 256
+  frequency_adapter:
+    enabled: true
+    high_frequency_weight: 1.0
+    low_frequency_weight: 1.0
+    mode: haar_dwt
+    name: frequency_adapter
+    residual_scale: 1.0
+  fusion_encoder:
+    enabled: true
+    hidden_channels: 64
+    in_channels_per_modality: 3
+    in_modalities: 2
+    name: fusion_encoder
+    num_blocks: 2
+    out_channels: 128
+    use_attention: true
+  path_formula: x_t=(1-t)*p0+t*x_tar
+  path_mode: prior_to_target_straight
+  start_from_prior_at_inference: true
+  velocity_target_formula: u_star=x_tar-p0
+project_args:
+  dataset_name: chaos_t1in_t1out_paper_fold0
+  experiment_name: priorfm_chaos_fold0
+  notes: Paper protocol, fold 0, seed 42 (32 training / 8 validation subjects).
+  project_name: priorfm
+  task_name: unified_missing_modality_mri_synthesis
+segmentation_args:
+  apply_sigmoid: true
+  architecture: unet
+  checkpoint_path: null
+  detach_teacher: false
+  enabled: false
+  evaluate_generated_for_downstream: false
+  in_channels: 1
+  label_values:
+  - 1
+  num_classes: 1
+  teacher_name: segmentation_teacher
+solver_args:
+  method: euler
+  step_size: 0.1
+  time_points: 10
+train_args:
+  accelerator: gpu
+  auto_resume: false
+  batch_size: 1
+  checkpoint_dir: checkpoints
+  checkpoint_every_n_epochs: 5
+  checkpoint_metric: subject_sampled_psnr
+  checkpoint_metric_mode: max
+  ckpt_path: null
+  ddp_broadcast_buffers: false
+  ddp_find_unused_parameters: false
+  dense_val_epochs: 10
+  device: cuda
+  devices: 4
+  distributed_backend: nccl
+  grad_clip_norm: 1.0
+  global_best_validate_every_epoch: false
+  gradient_accumulation_steps: 1
+  group_balanced_loss_enabled: true
+  homogeneous_task_batches: true
+  log_every_n_steps: 20
+  lr: 0.0001
+  lr_scheduler: cosine_with_warmup
+  metric_data_range: 1.0
+  min_lr_ratio: 0.1
+  num_epochs: 100
+  num_sanity_val_steps: 0
+  num_val_samples: 0
+  num_workers: 4
+  optimizer: adamw
+  optimizer_betas:
+  - 0.9
+  - 0.999
+  persistent_workers: true
+  pin_memory: true
+  precision: bf16-mixed
+  print_every: 1
+  progress_bar_refresh_rate: 20
+  resume_weights_only: false
+  sampled_training_steps: 8
+  sampled_validation_steps: 10
+  save_best_top_k: 1
+  save_every_epoch_until: 10
+  save_last: true
+  save_periodic_top_k: -1
+  seed: 42
+  skip_nonfinite_batches: true
+  ssim_window_size: 11
+  stage_name: stageD_full
+  stable_loss_fp32: true
+  stable_rollout_fp32: false
+  status_log_every_n_steps: 20
+  time_epsilon: 0.0001
+  train_samples_per_epoch: auto
+  train_samples_per_epoch_policy: task_log_budget
+  val_batch_size: 1
+  val_freq: 1
+  val_freq_after_dense: 5
+  val_sample_selection:
+    generation_batch_size: 2
+    mode: top_foreground_fraction
+    scan_batches: 10
+    samples_per_task: 2
+  visualization_every_n_epochs: 1
+  visualization_num_steps: 10
+  warmup_epochs: 2
+  warmup_start_factor: 0.1
+  weight_decay: 0.0001

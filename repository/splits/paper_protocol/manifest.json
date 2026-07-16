@@ -1,0 +1,57 @@
+{
+  "protocol": "manuscript",
+  "seed": 42,
+  "generator": "Python random.Random(seed).shuffle over sorted subject IDs",
+  "brats2021": {
+    "num_subjects": 1251,
+    "folds": [
+      {
+        "fold": 0,
+        "train": 1000,
+        "val": 251
+      }
+    ],
+    "fold0_table_counts": {
+      "train": 1000,
+      "val": 251
+    },
+    "subject_id_sha256": "b3bb03ae2117bb6978e8dd89eb33227d3879d23d2f1be49fabf39ad9d6f26f95"
+  },
+  "chaos": {
+    "num_subjects": 40,
+    "folds": [
+      {
+        "fold": 0,
+        "train": 32,
+        "val": 8
+      },
+      {
+        "fold": 1,
+        "train": 32,
+        "val": 8
+      },
+      {
+        "fold": 2,
+        "train": 32,
+        "val": 8
+      },
+      {
+        "fold": 3,
+        "train": 32,
+        "val": 8
+      },
+      {
+        "fold": 4,
+        "train": 32,
+        "val": 8
+      }
+    ]
+  },
+  "diff5t": {
+    "num_subjects": 50,
+    "train": 40,
+    "test": 10,
+    "subject_id_sha256": "1f8c1e0cccb64836adaa41fe91b07d4d02d253a082cee0ba065575a7e5b5a4cd"
+  },
+  "contains_medical_images": false
+}

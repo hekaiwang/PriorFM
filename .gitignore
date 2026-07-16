@@ -1,0 +1,28 @@
+/weights/**/*.pth
+/weights/**/*.pt
+/weights/**/*.ckpt
+
+# Runtime data and outputs. These rules are root-anchored or explicitly scoped
+# so source packages named `priorfm/data` remain tracked.
+/data/
+/cache/
+/checkpoints/
+/outputs/
+/eval_outputs/
+/repository/data/
+/repository/cache/
+/repository/checkpoints/
+/repository/outputs/
+/repository/eval_outputs/
+/tools/portable_inference/outputs/
+
+*.nii
+*.nii.gz
+*.pkl
+*.npy
+*.npz
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.DS_Store

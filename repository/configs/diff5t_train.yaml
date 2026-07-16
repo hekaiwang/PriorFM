@@ -1,0 +1,197 @@
+project_args:
+  project_name: priorfm
+  task_name: unified_missing_modality_mri_synthesis
+  dataset_name: diff5t_t1_t2_paper_fixed_split
+  experiment_name: priorfm_diff5t_fixed_split
+  notes: Paper protocol, fixed seed-42 split (40 train / 10 test subjects).
+data_args:
+  dataset_wrapper: UnifiedMultitaskPKLDataset
+  dataset_backend: shared_preload
+  pickle_path: data/diff5t_t1_t2_paper_fixed_split/dataset.pkl
+  shared_cache_root: cache/diff5t_t1_t2_paper_fixed_split
+  source_modalities:
+  - t1
+  - t2
+  target_modalities:
+  - t1
+  - t2
+  split_train: train
+  split_val: test
+  split_test: test
+  train_subject_list: splits/paper_protocol/diff5t_fixed_seed42/train.txt
+  val_subject_list: splits/paper_protocol/diff5t_fixed_seed42/test.txt
+  test_subject_list: splits/paper_protocol/diff5t_fixed_seed42/test.txt
+  stack_depth: 3
+  target_slice_mode: center
+  image_norm: none
+  mask_norm: none
+  roi_dilation_iters: 3
+  min_source_modalities: 1
+  max_source_modalities: 1
+  train_target_sampling: random
+  train_source_count_weights: uniform
+  train_source_count_weakest_group_boost: 2.0
+  eval_target_sampling: all
+  train_index_mode: slice
+  train_slice_stride: 1
+  tumor_sampling_prob: 0.0
+  tumor_area_threshold: 0
+  cache_dtype: float16
+  shared_preload: true
+  filename_template: '{subject_id}_{modality}.nii.gz'
+  seg_filename_template: '{subject_id}_seg.nii.gz'
+priorfm_args:
+  anatomy_guidance:
+    enabled: false
+    mode: teacher_consistency
+    apply_on: []
+  fusion_encoder:
+    enabled: true
+    hidden_channels: 64
+    in_channels_per_modality: 3
+    num_blocks: 2
+    num_heads: 4
+    gate_hidden_ratio: 0.5
+  coarse_prior_generator:
+    enabled: true
+    out_channels: 1
+    use_skip_connections: true
+  frequency_adapter:
+    enabled: true
+    mode: haar_dwt
+  flow_unet:
+    enabled: true
+    base_dim: 64
+    time_dim: 256
+    num_heads: 4
+    context_dim: auto
+    frequency_pool_size: 4
+  path_mode: prior_to_target_straight
+  path_formula: x_t=(1-t)*p0+t*x_tar
+  velocity_target_formula: u_star=x_tar-p0
+  start_from_prior_at_inference: true
+loss_args:
+  flow_loss:
+    name: mse
+    weight: 1.0
+  reconstruction_loss:
+    name: l1
+    weight: 0.5
+    coarse_aux_weight: 0.5
+    one_step_aux_weight: 0.15
+  frequency_loss:
+    name: wavelet_l1
+    weight: 0.1
+    coarse_aux_weight: 0.5
+    one_step_aux_weight: 0.15
+  anatomy_loss:
+    name: teacher_consistency
+    weight: 0.0
+    coarse_aux_weight: 0.0
+    one_step_aux_weight: 0.0
+  refinement_margin_loss:
+    name: mse_margin
+    weight: 0.1
+    margin: 0.0
+segmentation_args:
+  enabled: false
+  teacher_name: segmentation_teacher
+  architecture: unet
+  checkpoint_path: null
+  in_channels: 1
+  num_classes: 1
+  apply_sigmoid: true
+  label_values:
+  - 1
+  detach_teacher: false
+  evaluate_generated_for_downstream: false
+solver_args:
+  method: euler
+  step_size: 0.1
+  time_points: 10
+infer_args:
+  num_inference_steps: 10
+  ablation_num_steps:
+  - 1
+  - 2
+  - 4
+  - 8
+  - 10
+  - 16
+  output_norm: clip_0_1
+  save_coarse_prior: true
+  save_adapted_prior: true
+evaluation_args:
+  generated_split: test
+  reference_split: test
+  run_strict_metrics: true
+  run_segmentation_transfer: false
+train_args:
+  stage_name: stageD_full
+  accelerator: gpu
+  device: cuda
+  devices: 4
+  distributed_backend: nccl
+  batch_size: 4
+  val_batch_size: 4
+  num_workers: 4
+  persistent_workers: true
+  pin_memory: true
+  precision: bf16-mixed
+  optimizer: adamw
+  optimizer_betas:
+  - 0.9
+  - 0.999
+  lr: 0.0001
+  weight_decay: 0.0001
+  lr_scheduler: cosine_with_warmup
+  warmup_epochs: 2
+  warmup_start_factor: 0.1
+  min_lr_ratio: 0.1
+  num_epochs: 100
+  gradient_accumulation_steps: 2
+  grad_clip_norm: 1.0
+  train_samples_per_epoch: auto
+  train_samples_per_epoch_policy: task_log_budget
+  homogeneous_task_batches: true
+  dense_val_epochs: 10
+  val_freq: 1
+  val_freq_after_dense: 5
+  sampled_training_steps: 8
+  sampled_validation_steps: 10
+  val_sample_selection:
+    scan_batches: 8
+    samples_per_task: 2
+  visualization_every_n_epochs: 1
+  visualization_num_steps: 10
+  log_every_n_steps: 20
+  status_log_every_n_steps: 20
+  progress_bar_refresh_rate: 20
+  save_every_epoch_until: 10
+  checkpoint_every_n_epochs: 5
+  validation_subset_mode: full
+  num_val_subjects: 0
+  num_val_samples: 0
+  checkpoint_metric: subject_sampled_psnr
+  checkpoint_metric_mode: max
+  save_best_top_k: 1
+  save_periodic_top_k: -1
+  save_last: true
+  resume_weights_only: false
+  auto_resume: false
+  seed: 42
+  time_epsilon: 0.0001
+  ssim_window_size: 11
+  metric_data_range: 1.0
+  stable_rollout_fp32: false
+  stable_loss_fp32: true
+  skip_nonfinite_batches: true
+  ema_enabled: false
+  ema_decay: 0.999
+  ema_update_every: 1
+  ema_start_step: 0
+  ema_use_for_eval: true
+  group_balanced_loss_enabled: true
+  ddp_find_unused_parameters: false
+  ddp_broadcast_buffers: false
+  checkpoint_dir: checkpoints
